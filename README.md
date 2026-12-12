@@ -18,12 +18,52 @@ Modern data exploration and visualization platform — build charts, dashboards,
 | **Source** | [https://github.com/apache/superset](https://github.com/apache/superset) |
 | **Website** | [https://superset.apache.org/](https://superset.apache.org/) |
 
-## Version Tags
-| Tag | Description | Best For |
-| :--- | :--- | :--- |
-| `latest` | **Upstream Binary**. Built from official release. | Most users — recommended. |
+### Redis caching
+
+Set `REDIS_URL` to enable Redis-backed caching, e.g. with
+[daemonless/redis](https://daemonless.io/images/redis) on the same host
+(`network_mode: host` — inter-container DNS is not available on
+FreeBSD podman):
+
+```yaml
+services:
+  superset:
+    image: ghcr.io/daemonless/superset:latest
+    container_name: superset
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=UTC
+      - REDIS_URL=redis://localhost:6379/0
+    volumes:
+      - /containers/superset:/config
+    depends_on:
+      - redis
+
+  redis:
+    image: ghcr.io/daemonless/redis:latest
+    container_name: superset_redis
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=UTC
+    volumes:
+      - /containers/superset-redis:/config
+```
+
+### CSV / file uploads
+
+Uploads require a database connection with **Allow file uploads to
+database** enabled (edit the database → Advanced → Security). To use a
+local SQLite playground database as the upload target, start the
+container with `SUPERSET_ALLOW_SQLITE=true`.
 
 ## Prerequisites
+
 Before deploying, ensure your host environment is ready. See the [Quick Start Guide](https://daemonless.io/guides/quick-start) for host setup instructions.
 
 ## Deployment
@@ -117,6 +157,14 @@ Save the files above, then run `appjail-director up`.
 >
 > To avoid exposing ports, just remove the `expose` option in your `appjail-director.yml` or from your command-line arguments.
 
+### Fjord
+
+Install and manage **Superset** on FreeBSD with [fjord](https://fjord.daemonless.io):
+
+```bash
+fjord install superset
+```
+
 ### Bastille
 
 > [!WARNING]
@@ -169,50 +217,10 @@ Open `http://<server>:8088` from another machine (the server's own browser can't
 |------|----------|-------------|
 | `8088` | TCP | Web UI |
 
-### Redis caching
-
-Set `REDIS_URL` to enable Redis-backed caching, e.g. with
-[daemonless/redis](https://daemonless.io/images/redis) on the same host
-(`network_mode: host` — inter-container DNS is not available on
-FreeBSD podman):
-
-```yaml
-services:
-  superset:
-    image: ghcr.io/daemonless/superset:latest
-    container_name: superset
-    restart: unless-stopped
-    network_mode: host
-    environment:
-      - PUID=1000
-      - PGID=1000
-      - TZ=UTC
-      - REDIS_URL=redis://localhost:6379/0
-    volumes:
-      - /containers/superset:/config
-    depends_on:
-      - redis
-
-  redis:
-    image: ghcr.io/daemonless/redis:latest
-    container_name: superset_redis
-    restart: unless-stopped
-    network_mode: host
-    environment:
-      - PUID=1000
-      - PGID=1000
-      - TZ=UTC
-    volumes:
-      - /containers/superset-redis:/config
-```
-
-### CSV / file uploads
-
-Uploads require a database connection with **Allow file uploads to
-database** enabled (edit the database → Advanced → Security). To use a
-local SQLite playground database as the upload target, start the
-container with `SUPERSET_ALLOW_SQLITE=true`.
-
+## Version Tags
+| Tag | Description | Best For |
+| :--- | :--- | :--- |
+| `latest` | **Upstream Binary**. Built from official release. | Most users — recommended. |
 
 **Architectures:** amd64
 **User:** `bsd` (UID/GID via PUID/PGID, defaults to 1000:1000)
