@@ -3,7 +3,7 @@ name: superset
 x-daemonless:
   title: "Superset"
   icon: ":simple-apachesuperset:"
-  category: "Productivity"
+  category: "Productivity & Docs"
   description: "Modern data exploration and visualization platform — build charts, dashboards, and SQL-driven analytics on top of your databases."
   upstream_url: "https://github.com/apache/superset"
   web_url: "https://superset.apache.org/"
